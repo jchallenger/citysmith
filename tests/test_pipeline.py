@@ -182,6 +182,7 @@ DEFAULT_REPORT = """Pinfold: 30x30 tiles (150x150 ft)
 [FAIL] placements: 113 tile placements are off the half-tile grid (first at x=3.34, z=9.32) -- minis with grid snap will not line up with the floors
 [FAIL] placements: 51 boundary piece(s) stand in a street or lane (first at x=2.50, z=10.50) -- a wall across a way is an obstacle on the one thing the map is for
 [FAIL] floating geometry: 445 placement(s) stand over nothing (md_stairblock_01 at (0.0, -1.0, 0.0), md_stairblock_01 at (2.0, -1.0, 0.0), md_stairblock_01 at (14.0, -1.0, 0.0)) -- left hanging where the edge fringe took the ground away, or beyond where ground was ever laid
+[FAIL] ground holes: 632 cell(s) the map gives ground to have none in the placements (first [(0, 0), (1, 0), (2, 0)]) -- bare board, and nothing standing on it to make it visible
 [WARN] gates: no gates found; routing from the map edge instead
 [WARN] surfaces: 2 distinct outdoor material(s): CobbleStone Floor Small, Grass 1x1
 [WARN] storeys: 1:4, mean 1.00  -- every building the same height
@@ -243,6 +244,7 @@ TILED_REPORT = """Pinfold: 30x30 tiles (150x150 ft)
 [FAIL] placements: 113 tile placements are off the half-tile grid (first at x=3.34, z=9.32) -- minis with grid snap will not line up with the floors
 [FAIL] placements: 48 boundary piece(s) stand in a street or lane (first at x=2.50, z=10.50) -- a wall across a way is an obstacle on the one thing the map is for
 [FAIL] floating geometry: 442 placement(s) stand over nothing (md_stairblock_01 at (0.0, -1.0, 0.0), md_stairblock_01 at (2.0, -1.0, 0.0), md_stairblock_01 at (14.0, -1.0, 0.0)) -- left hanging where the edge fringe took the ground away, or beyond where ground was ever laid
+[FAIL] ground holes: 632 cell(s) the map gives ground to have none in the placements (first [(0, 0), (1, 0), (2, 0)]) -- bare board, and nothing standing on it to make it visible
 [WARN] gates: no gates found; routing from the map edge instead
 [WARN] surfaces: 2 distinct outdoor material(s): CobbleStone Floor Small, Grass 1x1
 [WARN] storeys: 1:4, mean 1.00  -- every building the same height

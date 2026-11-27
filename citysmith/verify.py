@@ -1304,6 +1304,30 @@ def shells_rest_on_their_floors(builder, tm) -> list[str]:
     ]
 
 
+def _covered_cells(asset, p) -> list[tuple[int, int]]:
+    """The whole cells a placement's footprint covers."""
+    from .build import placed_bounds
+    x0, z0, x1, z1 = placed_bounds(asset, p)
+    return [(cx, cz)
+            for cx in range(int(math.floor(x0 + 1e-6)), int(math.ceil(x1 - 1e-6)))
+            for cz in range(int(math.floor(z0 + 1e-6)), int(math.ceil(z1 - 1e-6)))]
+
+
+def _is_ground(asset) -> bool:
+    return asset.size_y <= 0.75 and asset.size_x >= 0.9 and asset.size_z >= 0.9
+
+
+def _ground_cells(builder) -> set[tuple[int, int]]:
+    """Every cell some ground tile covers, at any height."""
+    ground: set[tuple[int, int]] = set()
+    for p in builder.placements:
+        asset = builder.byid.get(p.asset_id)
+        if asset is None or p.asset_id in builder.prop_ids or not _is_ground(asset):
+            continue
+        ground.update(_covered_cells(asset, p))
+    return ground
+
+
 def floating_placements(builder, tm) -> list[str]:
     """Anything standing over a cell that has no ground in it at all.
 
@@ -1321,38 +1345,15 @@ def floating_placements(builder, tm) -> list[str]:
     stricter test would spend its time arguing with the parts of the map that
     are fine.
     """
-    from .build import placed_bounds
-
     byid = builder.byid
-
-    def covered(p):
-        asset = byid.get(p.asset_id)
-        if asset is None:
-            return []
-        x0, z0, x1, z1 = placed_bounds(asset, p)
-        return [(cx, cz)
-                for cx in range(int(math.floor(x0 + 1e-6)),
-                                int(math.ceil(x1 - 1e-6)))
-                for cz in range(int(math.floor(z0 + 1e-6)),
-                                int(math.ceil(z1 - 1e-6)))]
-
-    def is_ground(asset):
-        return (asset.size_y <= 0.75
-                and asset.size_x >= 0.9 and asset.size_z >= 0.9)
-
-    ground: set[tuple[int, int]] = set()
-    for p in builder.placements:
-        asset = byid.get(p.asset_id)
-        if asset is None or p.asset_id in builder.prop_ids or not is_ground(asset):
-            continue
-        ground.update(covered(p))
+    ground = _ground_cells(builder)
 
     floating = []
     for p in builder.placements:
         asset = byid.get(p.asset_id)
-        if asset is None or is_ground(asset):
+        if asset is None or _is_ground(asset):
             continue
-        cells = covered(p)
+        cells = _covered_cells(asset, p)
         if cells and not any(c in ground for c in cells):
             floating.append((p, asset))
 
@@ -1367,6 +1368,32 @@ def floating_placements(builder, tm) -> list[str]:
         "where ground was ever laid"
     ]
 
+
+
+def ground_holes(builder, tm) -> list[str]:
+    """A cell the map gives ground to that has no ground in the placements.
+
+    `floating_placements` only fires when something happens to stand on the
+    hole, and mostly nothing does: Forest Church lost 15 cells to 2x2 blocks a
+    mark cleared and 13 were invisible to the report; East Tradebourne lost 54
+    and 52 were. This asks about the condition, not the consequence.
+    """
+    from . import raster as R
+    from .build import edge_taper
+
+    ground = _ground_cells(builder)
+    # The ragged fringe is ground the build deliberately never laid.
+    taper = edge_taper(tm)
+    holes = [(x, z) for z in range(tm.depth) for x in range(tm.width)
+             if tm.surface[z][x] != R.VOID and taper.get((x, z), 0.0) is not None
+             and (x, z) not in ground]
+    if not holes:
+        return []
+    return [
+        f"{len(holes)} cell(s) the map gives ground to have none in the "
+        f"placements (first {holes[:3]}) -- bare board, and nothing standing "
+        "on it to make it visible"
+    ]
 
 #: Roles a feature is built from, for :func:`feature_report`. A feature is
 #: "present" when at least one placement uses one of its roles.

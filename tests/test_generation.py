@@ -3086,10 +3086,7 @@ def test_an_npc_mark_does_not_take_the_ground_from_the_cells_around_it():
     border. So this asks the question the report could not: does every cell the
     map gives ground to have ground in the placements?
     """
-    import math
-
-    from citysmith import raster as R
-    from citysmith.build import build_from_tilemap, edge_taper, placed_bounds
+    from citysmith.build import build_from_tilemap
     from citysmith.catalog import load_or_build
     from citysmith.npcs import GUARD, Population, Post
     from citysmith.palette import MEDIEVAL, Palette
@@ -3112,27 +3109,34 @@ def test_an_npc_mark_does_not_take_the_ground_from_the_cells_around_it():
     laid = sum(1 for p in b.placements if p.asset_id == mark.id)
     assert laid == len(posts), f"{laid} of {len(posts)} marks were laid"
 
-    ground: set[tuple[int, int]] = set()
-    for p in b.placements:
-        asset = b.byid.get(p.asset_id)
-        if (asset is None or p.asset_id in b.prop_ids or asset.size_y > 0.75
-                or asset.size_x < 0.9 or asset.size_z < 0.9):
-            continue
-        x0, z0, x1, z1 = placed_bounds(asset, p)
-        for cx in range(int(math.floor(x0 + 1e-6)), int(math.ceil(x1 - 1e-6))):
-            for cz in range(int(math.floor(z0 + 1e-6)), int(math.ceil(z1 - 1e-6))):
-                ground.add((cx, cz))
+    from citysmith.verify import ground_holes
+    holes = ground_holes(b, tm)
+    assert not holes, holes[0]
 
-    # The ragged fringe is ground the build deliberately never laid, so it is
-    # not a hole. Everything else is.
-    taper = edge_taper(tm)
-    holes = [(x, z) for z in range(tm.depth) for x in range(tm.width)
-             if tm.surface[z][x] != R.VOID and taper.get((x, z), 0.0) is not None
-             and (x, z) not in ground]
-    assert not holes, (
-        f"{len(holes)} cell(s) the map gives ground to have none in the "
-        f"placements {holes[:6]} -- bare board, and nothing standing on it to "
-        "make it visible")
+
+def test_a_missing_ground_tile_is_reported_on_its_own():
+    """A hole with nothing standing on it is still a hole.
+
+    `floating_placements` stays silent here by design -- nothing is over the
+    gap -- which is exactly how 52 of East Tradebourne's 54 holes went unseen.
+    """
+    from citysmith.build import build_from_tilemap
+    from citysmith.catalog import load_or_build
+    from citysmith.palette import MEDIEVAL, Palette
+    from citysmith.raster import TileMap
+    from citysmith.verify import floating_placements, ground_holes
+
+    tm = TileMap.blank(12, 12)
+    b = build_from_tilemap(tm, Palette(load_or_build(), MEDIEVAL),
+                           storeys=1, roofs=False)
+    assert ground_holes(b, tm) == [], "a fresh field has no holes"
+
+    # A 2x2 block is named by its odd collider cell; clearing it lifts the block.
+    assert b.clear_cells({(7, 7)}), "nothing was lifted, so nothing is tested"
+    assert floating_placements(b, tm) == [], "nothing stands on the hole"
+    problems = ground_holes(b, tm)
+    assert problems, "a cleared ground cell was not reported"
+    assert "gives ground to have none" in problems[0]
 
 
 def test_open_ground_deals_more_than_one_variant():

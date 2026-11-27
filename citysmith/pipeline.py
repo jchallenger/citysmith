@@ -272,7 +272,7 @@ def build_town(
     from .raster import rasterize
     from .verify import (anchor_on_a_whole_tile, check_placements, feature_report,
                          chunk_anchors, chunk_datum,
-                         enclosed_voids, floating_placements,
+                         enclosed_voids, floating_placements, ground_holes,
                          shells_rest_on_their_floors, tile_interpenetration,
                          tilemap_svg, verify)
 
@@ -411,6 +411,8 @@ def build_town(
         report.add("warn", "tile seams", problem)
     for problem in floating_placements(builder, tm):
         report.add("fail", "floating geometry", problem)
+    for problem in ground_holes(builder, tm):
+        report.add("fail", "ground holes", problem)
     for problem in shells_rest_on_their_floors(builder, tm):
         report.add("fail", "shell footing", problem)
     result.report = report
