@@ -470,12 +470,12 @@ def test_no_roof_and_chimney_combination_is_placed(cat):
     of cell rather than a hunt for an asset -- see `CHIMNEY_FORMS`.
     """
     from citysmith.build import build_from_tilemap, is_roof_chimney
-    from citysmith.layout import Layout
+    from citysmith.importers import import_layout
     from citysmith.raster import rasterize
 
     palette = Palette.named(cat, "medieval", 33)
     byid = {a.id: a for a in palette.catalog.assets}
-    tm = rasterize(Layout.load("out/fc-v2/layout.json"))
+    tm = rasterize(import_layout("samples/forest_church.json"))
     b = build_from_tilemap(tm, palette, storeys=3)
 
     combos = collections.Counter(
@@ -496,14 +496,14 @@ def test_a_town_uses_both_of_the_tavern_stacks(cat):
     and its neighbour's need not.
     """
     from citysmith.build import build_from_tilemap
-    from citysmith.layout import Layout
+    from citysmith.importers import import_layout
     from citysmith.raster import rasterize
 
     palette = Palette.named(cat, "medieval", 33)
     byid = {a.id: a for a in palette.catalog.assets}
     if "Chimney 02" not in {a.name for a in palette.catalog.assets}:
         pytest.skip("Tavern kit not installed")
-    tm = rasterize(Layout.load("out/fc-v2/layout.json"))
+    tm = rasterize(import_layout("samples/forest_church.json"))
     b = build_from_tilemap(tm, palette, storeys=3)
 
     seen = collections.Counter(

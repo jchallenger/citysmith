@@ -51,5 +51,22 @@ def test_the_docs_index_in_claude_md_points_at_files_that_exist():
 
     named = set(re.findall(r"`(docs/[a-z0-9\-]+\.md)`", claude))
     assert named, "no docs referenced -- has the index moved?"
-    missing = sorted(p for p in named if not (ROOT / p).exists())
+    # A file .gitignore keeps out (the asset index is somebody else's DLC
+    # list) is absent from every fresh clone by design.
+    ignored = set((ROOT / ".gitignore").read_text(encoding="utf-8").split())
+    missing = sorted(p for p in named
+                     if p not in ignored and not (ROOT / p).exists())
     assert not missing, f"CLAUDE.md names documents that do not exist: {missing}"
+
+
+def test_the_suite_passes_without_local_build_artifacts():
+    """`out/` is gitignored, so a test that reads a build output fails on every
+    fresh clone. Five did, for `out/fc-v2/layout.json`, which is exactly what
+    importing `samples/forest_church.json` produces."""
+    import re
+
+    reads = re.compile(r"""(?:load|open)\(\s*["']out/""")
+    offenders = [f"{f.name}:{n}" for f in sorted((ROOT / "tests").glob("test_*.py"))
+                 for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1)
+                 if reads.search(line)]
+    assert not offenders, f"tests reading gitignored build output: {offenders}"

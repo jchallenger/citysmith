@@ -2502,7 +2502,7 @@
     {
       "id": "suite-needs-gitignored-local-artifacts",
       "what": "Six tests fail on a fresh clone because they need files that are deliberately not committed",
-      "state": "open",
+      "state": "done",
       "doc": "CLAUDE.md",
       "evidence": "test:test_the_suite_passes_without_local_build_artifacts",
       "note": "FOUND 2026-09-03 by both agents working this round, independently, in fresh worktrees -- which is the first time anything has run this suite without a long-lived local `out/`.\n\nA clean checkout fails **6 tests**: five chimney/roof/porch tests (`test_a_porch_matches_the_roof_it_hangs_off`, `test_every_chimney_sits_on_its_ridge_the_same_way`, `test_a_chimney_never_replaces_the_roof_surface`, `test_no_roof_and_chimney_combination_is_placed`, `test_a_town_uses_both_of_the_tavern_stacks`) which want `out/fc-v2/layout.json`, and `test_the_docs_index_in_claude_md_points_at_files_that_exist`, which wants `docs/asset-index.md` -- a file CLAUDE.md deliberately does NOT commit, because it is a 99 KB extraction of somebody else's DLCs.\n\nBoth agents worked around it by copying the two artifacts in from the parent checkout. That is fine for an agent and useless for a colleague cloning the repo, who sees six failures and no explanation.\n\nTwo candidate fixes, and they are different in kind. The layout tests could generate their fixture instead of reading a build output -- `tools/spooky_forest.py` shows a layout can be authored in a hundred lines. The asset-index test should probably skip rather than fail when the file is absent, since its own premise is that the file is not ours to redistribute.",

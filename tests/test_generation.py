@@ -3385,12 +3385,12 @@ def test_a_porch_matches_the_roof_it_hangs_off():
         PORCHED_KINDS, roof_set, storeys_of, tier_of,
     )
     from citysmith.catalog import load_or_build
-    from citysmith.layout import Layout
+    from citysmith.importers import import_layout
     from citysmith.palette import MEDIEVAL, Palette
     from citysmith.raster import rasterize
 
     palette = Palette(load_or_build(), MEDIEVAL)
-    tm = rasterize(Layout.load("out/fc-v2/layout.json"))
+    tm = rasterize(import_layout("samples/forest_church.json"))
 
     checked = 0
     for bid in sorted(tm.doors):
@@ -3429,12 +3429,12 @@ def test_every_chimney_sits_on_its_ridge_the_same_way():
     from citysmith import walls as W
     from citysmith.build import build_from_tilemap, placed_bounds
     from citysmith.catalog import load_or_build
-    from citysmith.layout import Layout
+    from citysmith.importers import import_layout
     from citysmith.palette import MEDIEVAL, Palette
     from citysmith.raster import rasterize
 
     palette = Palette(load_or_build(), MEDIEVAL)
-    tm = rasterize(Layout.load("out/fc-v2/layout.json"))
+    tm = rasterize(import_layout("samples/forest_church.json"))
     b = build_from_tilemap(tm, palette, storeys=3)
 
     byid = {a.id: a for a in palette.catalog.assets}
@@ -3567,7 +3567,7 @@ def test_a_chimney_never_replaces_the_roof_surface():
     from citysmith import walls as W
     from citysmith.build import build_from_tilemap, placed_bounds
     from citysmith.catalog import load_or_build
-    from citysmith.layout import Layout
+    from citysmith.importers import import_layout
     from citysmith.palette import MEDIEVAL, Palette
     from citysmith.raster import rasterize
 
@@ -3575,7 +3575,7 @@ def test_a_chimney_never_replaces_the_roof_surface():
     byid = {a.id: a for a in palette.catalog.assets}
     wall_ids = {a.id for f in W.families(palette.catalog).values()
                 for v in f.pieces.values() for a in v}
-    tm = rasterize(Layout.load("out/fc-v2/layout.json"))
+    tm = rasterize(import_layout("samples/forest_church.json"))
     b = build_from_tilemap(tm, palette, storeys=3)
 
     roofed, flues = set(), collections.defaultdict(list)
