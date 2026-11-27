@@ -61,6 +61,36 @@ def test_a_broken_module_path_never_raises():
         assert status in (T.MISSING, T.UNCHECKABLE)
 
 
+def test_evidence_can_name_a_file_and_text_in_it():
+    here = "file:tests/test_tasks.py"
+    assert T.Task(id="x", what="", state="done", evidence=here).check()[0] == T.OK
+    assert T.Task(id="x", what="", state="done",
+                  evidence=here + ":def test_ids_do_not_collide").check()[0] == T.OK
+    # Not this file: it would contain any needle written here.
+    assert T.Task(id="x", what="", state="done",
+                  evidence="file:pyproject.toml:def test_").check()[0] == T.MISSING
+    assert T.Task(id="x", what="", state="open",
+                  evidence="file:no/such/file.txt").check()[0] == T.OK
+
+
+def test_an_unknown_evidence_form_is_uncheckable_not_quietly_open():
+    """A path the checker cannot read used to fail its import and so pass as
+    an open task forever -- indistinguishable from honest bookkeeping."""
+    status, detail = T.Task(id="x", what="", state="open",
+                            evidence="campaign/boards.json").check()
+    assert status == T.UNCHECKABLE
+    assert "not a form" in detail
+
+
+def test_every_evidence_string_is_a_form_the_checker_knows():
+    items = T.load()
+    if not items:
+        pytest.skip("no tasks.json in this checkout")
+    unknown = [f"{t.id}: {t.evidence}" for t in items
+               if t.evidence and T._symbol_exists(t.evidence)[0] is None]
+    assert not unknown, "evidence the checker cannot read:\n  " + "\n  ".join(unknown)
+
+
 def test_the_store_round_trips(tmp_path):
     items = []
     T.add(items, "Do a thing", id="thing", doc="docs/x.md",

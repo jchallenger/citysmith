@@ -54,7 +54,8 @@ class Task:
     #: chore; a task with one is a promise.
     doc: str = ""
     #: Dotted path to the symbol that exists when this is done -- a function,
-    #: a class, a module-level constant -- or ``test:<name>`` for a test.
+    #: a class, a module-level constant -- ``test:<name>`` for a test, or
+    #: ``file:<path>[:<needle>]`` for a file (containing the needle).
     #: Empty means nothing can be checked, which is allowed and reported.
     evidence: str = ""
     #: Free note: why it is deferred, what it is waiting on.
@@ -66,6 +67,9 @@ class Task:
         if not self.evidence:
             return UNCHECKABLE, "no evidence recorded"
         exists, detail = _symbol_exists(self.evidence)
+        if exists is None:
+            # An unknown form must not read as "open and not built yet".
+            return UNCHECKABLE, detail
         if self.state == "done":
             return (OK, detail) if exists else (MISSING, detail)
         if self.state in ("open", "doing"):
@@ -73,8 +77,24 @@ class Task:
         return OK, detail
 
 
-def _symbol_exists(path: str) -> tuple[bool, str]:
-    """Whether a dotted symbol path resolves. Never raises."""
+_DOTTED = re.compile(r"^[A-Za-z_]\w*(\.[A-Za-z_]\w*)+$")
+
+
+def _symbol_exists(path: str) -> tuple[bool | None, str]:
+    """Whether the evidence exists; ``None`` when its form is unknown. Never raises.
+
+    Forms: ``test:<name>``, ``file:<path>``, ``file:<path>:<needle>`` (the
+    file contains the text), or a dotted symbol path.
+    """
+    if path.startswith("file:"):
+        rel, _, needle = path[5:].partition(":")
+        f = _root() / rel
+        if not f.is_file():
+            return False, f"no file {rel}"
+        if needle and needle not in f.read_text(encoding="utf-8", errors="replace"):
+            return False, f"{rel} does not mention {needle!r}"
+        return True, path[5:]
+
     if path.startswith("test:"):
         name = path[5:]
         root = _root() / "tests"
@@ -84,9 +104,9 @@ def _symbol_exists(path: str) -> tuple[bool, str]:
                 return True, f"{f.name}::{name}"
         return False, f"no test named {name!r} in tests/"
 
+    if not _DOTTED.match(path):
+        return None, f"{path!r} is not a form the checker knows"
     module, _, attr = path.rpartition(".")
-    if not module:
-        return False, f"{path!r} is not a dotted path"
     try:
         mod = importlib.import_module(module)
     except Exception as exc:                      # noqa: BLE001 - report, never raise
@@ -160,7 +180,8 @@ def report(tasks: list[Task], *, check: bool = False) -> str:
             if check:
                 status, detail = t.check()
                 mark = {OK: "", MISSING: "  [MISSING]", STALE: "  [STALE]",
-                        UNCHECKABLE: "  [no evidence]"}[status]
+                        UNCHECKABLE: "  [uncheckable]" if t.evidence
+                        else "  [no evidence]"}[status]
                 if status == MISSING:
                     problems.append(
                         f"  {t.id}: marked done, but {detail}")

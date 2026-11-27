@@ -659,7 +659,7 @@
       "what": "Delete probe boards from the campaign, driven",
       "state": "open",
       "doc": "docs/pasting-into-talespire.md",
-      "evidence": "tools/ts.ps1:deleteboard",
+      "evidence": "file:tools/ts.ps1:deleteboard",
       "note": "MEASURED end to end 2026-08-26 -- 34 `Unknown Realm` probe boards removed by hand-driven clicks -- but NOT yet a command, which is why this is open. The procedure: row EXPANDER at x=90, `Delete board` at row+38, click at x=160. That opens a TYPED confirmation -- 'Type DELETE below to confirm' -- so the field at (960,551) must be focused and the word pasted (Ctrl+V; typing never works, TaleSpire reads raw input), then OK at (830,605). A 'Board deleted' toast confirms. That dialog is why an accidental delete is essentially impossible, and it is worth knowing before anyone builds a loop.\n\nTwo geometry traps. With the list at rest rows are 42 apart, and deleting the top one leaves the NEXT board at the same y -- so a loop can reuse one coordinate. But the sections re-flow: once Workshop emptied, y=406 stopped being a probe board and became a Sedgewater row, and the ungrouped section below Workshop starts at y=581. Re-read the list between batches; never reuse a coordinate across a section change.\n\nFILTERED ROWS CANNOT BE EXPANDED. The filter renders a bullet where the unfiltered list renders an expander, and clicking it does nothing -- so the filter finds boards but cannot delete them, and the filter has to be cleared first. That is the constraint `board-filter-switch` did not know.",
       "tags": [
         "talespire",
@@ -1829,8 +1829,8 @@
       "what": "Rebuild and re-paste all seven towns",
       "state": "open",
       "doc": "docs/regeneration.md 6",
-      "evidence": "campaign/boards.json",
-      "note": "The four published boards predate 86f37f6, so they do not show the facade work: measured A/B on Pelvesthollow, wall panels 549 -> 345, down 37.2%. Blocked on park-over-street, roads-feature-report, ftg-vocab-2026-08 and facade-fabric-weighting -- the last because its own note says the 6:1 poor deal has never been seen on a board, and seven towns pasted against a weighting that reads wrong is seven towns pasted twice. Budget: 459 chunks at the tuned chunk sizes, ~80-95 minutes of driven pasting. Paste smallest first (Pelvesthollow and Forest Church are 9 chunks each); Zorewyrgrave last and in batches, since 218 chunks is the longest unattended drive attempted here. Re-run the measurement table before pasting -- a concurrent session moved the storeys mid-measurement (see docs/regeneration.md 8).",
+      "evidence": "",
+      "note": "The four published boards predate 86f37f6, so they do not show the facade work: measured A/B on Pelvesthollow, wall panels 549 -> 345, down 37.2%. Blocked on park-over-street, roads-feature-report, ftg-vocab-2026-08 and facade-fabric-weighting -- the last because its own note says the 6:1 poor deal has never been seen on a board, and seven towns pasted against a weighting that reads wrong is seven towns pasted twice. Budget: 459 chunks at the tuned chunk sizes, ~80-95 minutes of driven pasting. Paste smallest first (Pelvesthollow and Forest Church are 9 chunks each); Zorewyrgrave last and in batches, since 218 chunks is the longest unattended drive attempted here. Re-run the measurement table before pasting -- a concurrent session moved the storeys mid-measurement (see docs/regeneration.md 8). || 2026-11-27: evidence cleared. It was `campaign/boards.json`, which already exists, so no file check can tell a regenerated campaign from today's; nothing names a symbol that only appears after the seven are re-pasted.",
       "tags": [
         "regeneration"
       ]
@@ -1936,7 +1936,7 @@
       "what": "Probe a rooftop terrace before building one in a town",
       "state": "open",
       "doc": "docs/roofscape.md 4.4",
-      "evidence": "tools/terrace_probe.py",
+      "evidence": "file:tools/terrace_probe.py",
       "note": "One class-A footprint per fabric -- deck, parapet, stair -- with a bare hipped range of the same footprint beside it as the control, because every probe here keeps a known-bad piece in frame. FOUR THINGS IT HAS TO ANSWER AND A RENDER CANNOT. Does the parapet read as a parapet from a low oblique, or as a row of detached lumps (which is what `Top 1x1 flare out` did to the crow-step, and is why crowstep-coping is still open)? Does the deck's exposed edge read as a terrace floor or as the band of floorboards `_lay_upper_floors` avoids? Does the stair land flush? And is the parapet-plus-deck silhouette distinguishable from a plain flat roof at any distance? SIZE IT TO ONE FRAME: `panel_review.ps1` reports whether a board frames BEFORE it pastes, and CLAUDE.md records three probe boards that could never be photographed whole. Judge the parapet on a real ELEVATION, not on `review.ps1 360`'s four 60-degree obliques -- see review-cardinal-faces -- and cut a section with `N`.",
       "tags": [
         "roofs",
@@ -2000,7 +2000,7 @@
     {
       "id": "tasks-evidence-form-unchecked",
       "what": "Reject an evidence string --check cannot resolve",
-      "state": "open",
+      "state": "done",
       "doc": "CLAUDE.md",
       "evidence": "test:test_every_evidence_string_is_a_form_the_checker_knows",
       "note": "`tasks._symbol_exists` understands exactly two forms: `test:<name>` and a dotted symbol path. Anything else falls through the dotted branch, fails to import, and returns False -- which for an OPEN task is reported as OK. So an evidence string in a form the checker does not know is INDISTINGUISHABLE from correct bookkeeping, and can never be reported stale. Three in the file today are in that state: `tools/ts.ps1:deleteboard` (board-delete-drive), `campaign/boards.json` (regenerate-seven) and `tools/terrace_probe.py` (terrace-probe). All three name a real deliverable and none of them is checkable. This is the same failure mode as the CLAUDE.md section that said OPEN about closed work for an unknown number of sessions -- a claim nothing verifies outlives its truth silently -- arriving inside the tool built to stop it. Two ways out and they compose: teach `_symbol_exists` a `file:<path>` and a `file:<path>:<needle>` form, and make an unrecognised form report UNCHECKABLE rather than passing. `test_the_shipped_backlog_is_honest` is what has to grow a case.",
