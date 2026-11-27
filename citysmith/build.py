@@ -120,6 +120,16 @@ EDGE_TAPER_STEP = 0.5
 EDGE_TAPER_MAX_DROP = 0.5
 
 
+def edge_bitten(bx: int, bz: int) -> bool:
+    """One border block in four is bitten out of the map edge.
+
+    Keyed through `cell_deal_key`: the bare ``crc32 >> 8`` this replaced
+    matched its vertical neighbour 0.757 of the time against 0.625, with 102
+    of 199 consecutive rows bit-identical on a 200x200 lattice.
+    """
+    return cell_deal_key("edge", bx, bz) % 4 == 0
+
+
 def edge_taper(tm, rings: int = EDGE_TAPER_BLOCKS,
                step: float = EDGE_TAPER_STEP) -> dict[tuple[int, int], float | None]:
     """How far below grade each border cell sits; ``None`` means leave it out.
@@ -206,8 +216,7 @@ def edge_taper(tm, rings: int = EDGE_TAPER_BLOCKS,
     # 1,672, which is a waterfall running the width of an estuary. Water is in
     # `paved` for exactly this reason: it is a surface, not ground.
 
-    bite = {b for b in border - sheltered
-            if (zlib.crc32(f"edge:{b[0]}:{b[1]}".encode()) >> 8) % 4 == 0}
+    bite = {b for b in border - sheltered if edge_bitten(*b)}
 
     # **No lone teeth.** Bites were decided per block and independently, so a
     # kept block between two bitten ones projects from the fringe as a 2x2 tab

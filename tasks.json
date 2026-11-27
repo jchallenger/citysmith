@@ -2475,7 +2475,7 @@
     {
       "id": "crc32-on-a-bare-lattice-stripes",
       "what": "Audit the two other crc32 deals keyed on nothing but a cell",
-      "state": "open",
+      "state": "done",
       "doc": "CLAUDE.md",
       "evidence": "test:test_no_per_cell_deal_keys_on_a_bare_crc32",
       "note": "FOUND 2026-09-03 while landing ground-variants-break-the-grid, and verified independently. zlib.crc32 is linear over GF(2), so keyed on a bare cell it is perfectly balanced and visibly striped -- 0.69 horizontal and 0.71 vertical same-as-neighbour against an ideal 0.50, with consecutive rows coming out bit-identical. build.cell_deal_key is the fix and is documented there.\n\nTwo sites still key on a bare lattice and were outside that brief.\n\nbuild.py:209 -- the map border bite, which takes the digest's high bits and mods by 4. High bits measured WORSE than the plain digest on the horizontal axis (0.34). It has a 'no lone teeth' repair after it which may be masking the pattern, so look at the raggedness before and after the repair, not just the draw.\n\nbuild.py:8422 -- _scatter's per-cell draw against a threshold. A threshold test on a striped field puts trees in stripes, and the canopy is the most-looked-at scatter on any board.\n\nBoth want the neighbour-rate measurement rather than a balance check, for the reason the first one taught: a count cannot see a stripe. Neither is known to be visible on a board yet -- measure, then look, then fix.",

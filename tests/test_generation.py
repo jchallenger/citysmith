@@ -3139,6 +3139,37 @@ def test_a_missing_ground_tile_is_reported_on_its_own():
     assert "gives ground to have none" in problems[0]
 
 
+def _neighbour_rates(draw, n: int = 200):
+    """Same-as-neighbour rate across and down, and how many rows repeat."""
+    g = [[draw(x, z) for x in range(n)] for z in range(n)]
+    across = sum(g[z][x] == g[z][x + 1] for z in range(n) for x in range(n - 1))
+    down = sum(g[z][x] == g[z + 1][x] for z in range(n - 1) for x in range(n))
+    rows = sum(g[z] == g[z + 1] for z in range(n - 1))
+    return across / (n * (n - 1)), down / (n * (n - 1)), rows
+
+
+def test_no_per_cell_deal_keys_on_a_bare_crc32():
+    """crc32 is linear, so keyed on a bare cell it draws stripes; a count of
+    hits cannot see that, so this reads the neighbour rate.
+
+    The edge bite was the striped one (0.757 down, 102 repeated rows). The
+    canopy noise hashes its lattice corners bare and measured clean, so it is
+    pinned as it is rather than changed.
+    """
+    from citysmith.build import _value_noise, edge_bitten
+
+    # One block in four bitten: two neighbours agree 0.25^2 + 0.75^2 of the time.
+    across, down, rows = _neighbour_rates(edge_bitten)
+    assert abs(across - 0.625) < 0.02 and abs(down - 0.625) < 0.02, (across, down)
+    assert rows == 0, f"{rows} border rows bitten identically to the next"
+
+    # At cell=1 the noise is exactly its hashed corners.
+    across, down, rows = _neighbour_rates(
+        lambda x, z: _value_noise(x, z, 1, "canopy") >= 0.5)
+    assert abs(across - 0.5) < 0.02 and abs(down - 0.5) < 0.02, (across, down)
+    assert rows == 0
+
+
 def test_open_ground_deals_more_than_one_variant():
     """Open country is not one tile repeated.
 
